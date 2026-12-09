@@ -5,7 +5,7 @@ defmodule ElixirTodoListWeb.TodoLive do
   alias ElixirTodoList.Repo
   alias ElixirTodoList.Task
 
-  # Carrega as tarefas salvas no banco
+  # Carrega as tarefas do SQLite
   @impl true
   def mount(_params, _session, socket) do
     tasks = Repo.all(Task)
@@ -20,7 +20,7 @@ defmodule ElixirTodoListWeb.TodoLive do
     {:ok, socket}
   end
 
-  # Cadastra uma nova tarefa
+  # Cadastra novas tarefas
   @impl true
   def handle_event("save_task", %{"task" => task_params}, socket) do
     changeset = Task.changeset(%Task{}, task_params)
@@ -42,7 +42,7 @@ defmodule ElixirTodoListWeb.TodoLive do
     {:noreply, updated_socket}
   end
 
-  # Exclui uma tarefa do banco
+  # Exclui uma tarefa permanentemente
   @impl true
   def handle_event("delete", %{"id" => id}, socket) do
     task = Repo.get(Task, id)
@@ -59,7 +59,7 @@ defmodule ElixirTodoListWeb.TodoLive do
     {:noreply, socket}
   end
 
-  # Marca ou desmarca uma tarefa como concluida
+  # Marca ou desmarca a conclusao
   @impl true
   def handle_event(
         "toggle_complete",
@@ -81,17 +81,22 @@ defmodule ElixirTodoListWeb.TodoLive do
     {:noreply, socket}
   end
 
-  # Interface da aplicacao
+  # Interface com Tailwind CSS e daisyUI
   @impl true
   def render(assigns) do
     ~H"""
     <Layouts.app flash={@flash}>
-      <div class="w-full max-w-lg mx-auto mt-12 p-6 bg-white rounded-lg shadow-md">
-        <h1 class="text-3xl font-bold mb-6 text-center text-gray-800">
-          Minha Lista de Tarefas (com DB!)
+      <div class="w-full max-w-lg mx-auto mt-12 p-6 bg-white rounded-xl shadow-lg border border-gray-100">
+
+        <h1 class="text-3xl font-bold mb-2 text-center text-gray-800">
+          Minha Lista de Tarefas
         </h1>
 
-        <%!-- Formulario de cadastro --%>
+        <p class="text-center text-gray-500 mb-8">
+          Gerenciamento de tarefas com Elixir e Phoenix LiveView
+        </p>
+
+        <%!-- Formulario para novas tarefas --%>
         <.form for={@form} id="task-form" phx-submit="save_task">
           <.input
             field={@form[:title]}
@@ -100,31 +105,41 @@ defmodule ElixirTodoListWeb.TodoLive do
             placeholder="O que precisa ser feito?"
           />
 
-          <.button variant="primary" phx-disable-with="Salvando...">
-            Adicionar Tarefa
-          </.button>
+          <div class="mt-4">
+            <.button variant="primary" phx-disable-with="Salvando...">
+              Adicionar Tarefa
+            </.button>
+          </div>
         </.form>
 
-        <%!-- Lista de tarefas --%>
+        <%!-- Lista de tarefas cadastradas --%>
         <div class="mt-8">
+          <h2 class="text-lg font-semibold text-gray-700 mb-3">
+            Tarefas cadastradas
+          </h2>
+
+          <p :if={Enum.empty?(@tasks)} class="text-gray-400 text-center py-6">
+            Nenhuma tarefa cadastrada.
+          </p>
+
           <ul id="task-list">
             <li
               :for={task <- @tasks}
               id={"task-#{task.id}"}
-              class="flex justify-between items-center p-3 border-b"
+              class="flex justify-between items-center gap-3 p-3 border-b border-gray-200"
             >
-              <%!-- Formulario individual de cada tarefa --%>
               <% task_form =
                 Task.changeset(task, %{})
                 |> to_form(id: "task-#{task.id}") %>
 
+              <%!-- Checkbox individual --%>
               <.form
                 for={task_form}
                 phx-change="toggle_complete"
                 phx-value-id={task.id}
-                class="flex-grow"
+                class="flex-grow min-w-0"
               >
-                <div class="flex items-center space-x-4">
+                <div class="flex items-center gap-4">
                   <.input
                     type="checkbox"
                     field={task_form[:completed]}
@@ -133,25 +148,29 @@ defmodule ElixirTodoListWeb.TodoLive do
 
                   <label class={
                     if task.completed,
-                      do: "line-through text-gray-500",
-                      else: "text-gray-900"
+                      do: "line-through text-gray-400 italic",
+                      else: "text-gray-900 font-medium"
                   }>
                     {task.title}
                   </label>
                 </div>
               </.form>
 
-              <%!-- Botao de exclusao --%>
+              <%!-- Botao excluir --%>
               <.button
                 type="button"
                 phx-click="delete"
                 phx-value-id={task.id}
-                class="!p-2 !bg-red-600 hover:!bg-red-700 text-white font-bold rounded-full"
+                class="!p-1 !bg-red-500 hover:!bg-red-700 text-white font-bold rounded-full"
               >
                 &times;
               </.button>
             </li>
           </ul>
+        </div>
+
+        <div class="mt-8 text-center text-xs text-gray-400">
+          Elixir • Phoenix LiveView • SQLite
         </div>
       </div>
     </Layouts.app>
