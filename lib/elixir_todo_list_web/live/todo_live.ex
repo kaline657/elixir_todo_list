@@ -2,27 +2,25 @@
 defmodule ElixirTodoListWeb.TodoLive do
   use ElixirTodoListWeb, :live_view
 
-  # Acesso ao banco de dados e ao schema
   alias ElixirTodoList.Repo
   alias ElixirTodoList.Task
 
-  # Carrega as tarefas salvas no banco
+  # Carrega as tarefas do banco
   @impl true
   def mount(_params, _session, socket) do
     tasks = Repo.all(Task)
     changeset = Task.changeset(%Task{}, %{})
-    form = to_form(changeset)
 
     socket =
       assign(socket,
         tasks: tasks,
-        form: form
+        form: to_form(changeset)
       )
 
     {:ok, socket}
   end
 
-  # Salva uma tarefa no banco SQLite
+  # Cadastra uma nova tarefa
   @impl true
   def handle_event("save_task", %{"task" => task_params}, socket) do
     changeset = Task.changeset(%Task{}, task_params)
@@ -44,7 +42,24 @@ defmodule ElixirTodoListWeb.TodoLive do
     {:noreply, updated_socket}
   end
 
-  # Interface com formulario e lista de tarefas
+  # Exclui uma tarefa do banco de dados
+  @impl true
+  def handle_event("delete", %{"id" => id}, socket) do
+    task = Repo.get(Task, id)
+
+    if task do
+      Repo.delete(task)
+    end
+
+    socket =
+      socket
+      |> assign(:tasks, Repo.all(Task))
+      |> put_flash(:info, "Tarefa removida com sucesso!")
+
+    {:noreply, socket}
+  end
+
+  # Interface da aplicacao
   @impl true
   def render(assigns) do
     ~H"""
@@ -54,7 +69,7 @@ defmodule ElixirTodoListWeb.TodoLive do
           Minha Lista de Tarefas (com DB!)
         </h1>
 
-        <%!-- Formulario integrado ao changeset --%>
+        <%!-- Formulario de cadastro --%>
         <.form for={@form} id="task-form" phx-submit="save_task">
           <.input
             field={@form[:title]}
@@ -68,7 +83,7 @@ defmodule ElixirTodoListWeb.TodoLive do
           </.button>
         </.form>
 
-        <%!-- Tarefas carregadas do SQLite --%>
+        <%!-- Lista de tarefas --%>
         <div class="mt-8">
           <ul id="task-list">
             <li
@@ -82,6 +97,16 @@ defmodule ElixirTodoListWeb.TodoLive do
               }>
                 {task.title}
               </span>
+
+              <%!-- Botao vermelho para excluir --%>
+              <.button
+                type="button"
+                phx-click="delete"
+                phx-value-id={task.id}
+                class="!p-2 !bg-red-600 hover:!bg-red-700 text-white font-bold rounded-full"
+              >
+                &times;
+              </.button>
             </li>
           </ul>
         </div>
